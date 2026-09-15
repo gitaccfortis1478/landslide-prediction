@@ -5,14 +5,15 @@ from pathlib import Path
 BYTES_IN_AN_MB = 1024 * 1024
 
 urls = {
-    "https://zenodo.org/records/18643456/files/UGLC_point.csv?download=1",
+    "https://zenodo.org/records/18643456/files/UGLC_point.csv",
+    "https://zenodo.org/records/18643456/files/UGLC_poly.csv",
 }
 
 def main():
 
-    PROJECT_ROOT = Path(__file__).resolve().parent
+    PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-    DATA_DIR = PROJECT_ROOT / "data" / "UGLC"
+    DATA_DIR = PROJECT_ROOT / "downloaded_data" / "UGLC"
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
 
