@@ -1,4 +1,2 @@
 .env
-downloaded_data/*
-delimiter_fixed_data/*
-transformed_data/*
+data/*
