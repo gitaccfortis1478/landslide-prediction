@@ -5,7 +5,7 @@ from pathlib import Path
 BYTES_IN_AN_MB = 1024 * 1024
 
 urls = {
-    "https://zenodo.org/records/18643456/files/UGLC_point.csv",
+    # "https://zenodo.org/records/18643456/files/UGLC_point.csv",
     "https://zenodo.org/records/18643456/files/UGLC_poly.csv",
 }
 

@@ -1,9 +1,11 @@
+import sys
 import csv
 from pathlib import Path
 
 IN_DELIMITER = "|"
 OUT_DELIMITER = ","
 
+csv.field_size_limit(sys.maxsize)
 
 def main():
     PROJECT_ROOT = Path(__file__).resolve().parent.parent
