@@ -13,13 +13,13 @@ def main():
 
     PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-    DATA_DIR = PROJECT_ROOT / "data" / "downloaded_data" / "UGLC"
+    UGLC_DIR = PROJECT_ROOT / "data" / "downloaded_data" / "UGLC"
 
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    UGLC_DIR.mkdir(parents=True, exist_ok=True)
 
     for url in urls:
         file_name = url.split("/")[-1].split("?")[0]
-        destination = DATA_DIR / file_name
+        destination = UGLC_DIR / file_name
         temporary_file = destination.with_suffix(destination.suffix + ".tmp")
 
         print(f"Saving {url} to {destination}\n")
