@@ -18,7 +18,7 @@ def main():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
 
     for url in urls:
-        file_name = url.split("/")[-1]
+        file_name = url.split("/")[-1].split("?")[0]
         destination = DATA_DIR / file_name
         temporary_file = destination.with_suffix(destination.suffix + ".tmp")
 
