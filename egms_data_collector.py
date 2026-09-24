@@ -95,8 +95,14 @@ def get_access_token():
 # We use the get_access_token() function to obtain the access token and then configure our request headers to include it. 
 
 # %%
-access_token = get_access_token()
-headers = {"Authorization" : f"Bearer {access_token}", "Accept" : "application/json"}
+def create_or_update_access_token_and_return_new_headers() -> dict[str, str]:
+    access_token = get_access_token()
+    headers = {"Authorization" : f"Bearer {access_token}", "Accept" : "application/json"}
+    return headers
+
+
+# %%
+headers = create_or_update_access_token_and_return_new_headers()
 
 # %% [markdown]
 # ## EGMS API query
@@ -173,9 +179,10 @@ for key, value in info.items():
 # In addition, datasets may have some of the following properties, depending on product type: `burstId`, `relativeOrbit`, `burstCycle`, `swath`, `polarization`, `direction` and `tileId`. The `burstId` property is a combination of `relativeOrbit`, `burstCycle`, `swath` and `polarization`.
 
 # %%
+headers = create_or_update_access_token_and_return_new_headers()
+
 def query_egms_products(
     api_endpoint: str,
-    headers: dict[str, str],
     bbox: list[list[float]],
     levels: list[str],
     releases: list[str],
@@ -335,6 +342,24 @@ def query_egms_products(
             ↓
         spatially select points belonging to the UGLC region
     """
+    global headers
+    
+    def send_request_return_py_dict_result(
+        request_query: dict[str, Any],
+        request_headers: dict[str, str],
+    ) -> dict[str, Any]:
+
+        response = requests.post(
+            f"{api_endpoint}/search",
+            headers=request_headers,
+            data=json.dumps(query),
+        )
+
+        response.raise_for_status()
+        
+        result: dict[str, Any] = response.json()
+
+        return result
 
     # ------------------------------------------------------------
     # Build the query object required by the EGMS API.
@@ -372,15 +397,28 @@ def query_egms_products(
     # ------------------------------------------------------------
     # Send the query to the EGMS archive.
     # ------------------------------------------------------------
-
-    response = requests.post(
-        f"{api_endpoint}/search",
-        headers=headers,
-        data=json.dumps(query),
+        
+    result = send_request_return_py_dict_result(
+        request_query=query,
+        request_headers=headers
     )
+    
 
-    # Convert the JSON response into a Python dictionary.
-    result: dict[str, Any] = response.json()
+    if (result.get("status") is False):
+        print(result)
+        print("EGMS authentication appears to have expired. Refreshing access token...")
+
+        headers = create_or_update_access_token_and_return_new_headers()
+        print(headers)
+
+        result = send_request_return_py_dict_result(
+            request_query=query,
+            request_headers=headers
+        )
+        
+        if (result.get("status") is False):
+            print("Something seems to have gone wrong")
+            print(result)
 
     return result
 
@@ -404,17 +442,28 @@ def get_dataset_download_links(result) -> list[str]:
 
 
 # %%
-def download_egms_zip_files(urls: list[str]) -> list[Path]:
+def download_egms_zip_files(urls: list[str], temp_dir: bool = True, redownload_existing_files: bool = False) -> list[Path]:
     BYTES_IN_AN_MB = 1024 * 1024
-
-    EGMS_DATA_DIR.mkdir(parents=True, exist_ok=True)
+    
+    if temp_dir:
+        EGMS_DONWLOAD_DATA_DIR = EGMS_DATA_DIR
+    else:
+        EGMS_DONWLOAD_DATA_DIR = EGMS_DATA_DIR / "EGMS_UGLC_Points"
+        
+    
+    EGMS_DONWLOAD_DATA_DIR.mkdir(parents=True, exist_ok=True)
     
     downloaded_file_paths = []
 
     for url in urls:
         file_name = url.split("/")[-1].split("?")[0]
-        destination = EGMS_DATA_DIR / file_name
+        destination = EGMS_DONWLOAD_DATA_DIR / file_name
         temporary_file = destination.with_suffix(destination.suffix + ".tmp")
+        
+        if destination.exists() and not redownload_existing_files:
+            print(f"File already exists, skipping download for: {destination}")
+            downloaded_file_paths.append(destination)
+            continue
 
         print(f"Saving {url} to {destination}\n")
 
@@ -449,25 +498,14 @@ def download_egms_zip_files(urls: list[str]) -> list[Path]:
             
     return downloaded_file_paths
 
-
 # %%
+from pathlib import Path
+from zipfile import ZipFile, BadZipFile
+import shutil
+
 def extract_egms_zip_files(zip_paths: list[Path]) -> list[Path]:
     """
-    Extract multiple EGMS ZIP archives.
-
-    Each ZIP archive is extracted into a directory with the same name
-    as the ZIP file, without the `.zip` suffix.
-
-    Parameters
-    ----------
-    zip_paths:
-        Paths to the EGMS ZIP archives to extract.
-
-    Returns
-    -------
-    list[Path]
-        Paths to the directories where the ZIP archives were extracted.
-        Failed extractions are not included in the returned list.
+    Extract multiple EGMS ZIP archives safely using an atomic rename pattern.
     """
     extracted_dirs: list[Path] = []
 
@@ -478,11 +516,27 @@ def extract_egms_zip_files(zip_paths: list[Path]) -> list[Path]:
             print(f"ERROR: ZIP file not found: {zip_path}")
             continue
 
+        # If the final directory already exists, it was fully extracted previously
+        if extract_dir.exists():
+            print(f"Skipped (already extracted): {zip_path.name}")
+            extracted_dirs.append(extract_dir)
+            continue
+
+        # Use a temporary staging directory to prevent partial extractions
+        temp_extract_dir = zip_path.with_suffix(".tmp_extract")
+
         try:
-            extract_dir.mkdir(parents=True, exist_ok=True)
+            # Clean up any leftover temp folder from a previous crash
+            if temp_extract_dir.exists():
+                shutil.rmtree(temp_extract_dir)
+
+            temp_extract_dir.mkdir(parents=True, exist_ok=True)
 
             with ZipFile(zip_path, "r") as zip_file:
-                zip_file.extractall(extract_dir)
+                zip_file.extractall(temp_extract_dir)
+
+            # Atomically rename temp directory to the final destination upon success
+            temp_extract_dir.rename(extract_dir)
 
             extracted_dirs.append(extract_dir)
             print(f"Extracted: {zip_path.name}")
@@ -493,8 +547,12 @@ def extract_egms_zip_files(zip_paths: list[Path]) -> list[Path]:
         except OSError as error:
             print(f"ERROR: Could not extract {zip_path}: {error}")
 
-    return extracted_dirs
+        finally:
+            # Ensure the temp staging directory is cleaned up if an error occurred
+            if temp_extract_dir.exists():
+                shutil.rmtree(temp_extract_dir, ignore_errors=True)
 
+    return extracted_dirs
 
 
 # %%
@@ -509,13 +567,18 @@ def egms_dir_to_csv_file_paths(extracted_dir_paths: list[Path]) -> list[Path]:
 def download_extract_and_return_egms_csv_file_paths(result: dict[str, Any]) -> list[Path]:
     egms_download_links = get_dataset_download_links(result)
 
-    egms_downloaded_zip_file_paths = download_egms_zip_files(egms_download_links[:1])
+    egms_downloaded_zip_file_paths = download_egms_zip_files(egms_download_links)
     
     egms_extracted_dir_paths = extract_egms_zip_files(egms_downloaded_zip_file_paths)
     
     egms_csv_file_paths = egms_dir_to_csv_file_paths(egms_extracted_dir_paths)
     
     return egms_csv_file_paths
+
+
+# %%
+def get_all_zip_files_from_dir(root_dir: Path) -> list[Path]:
+    return list(root_dir.rglob("*.zip"))
 
 
 # %%
@@ -530,8 +593,169 @@ def read_uglc_point_data() -> pd.DataFrame:
 
 
 # %%
+from shapely import wkt
+from shapely.geometry import Point
+
+
+def preprocess_uglc_point_data(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Clean and standardize the UGLC point dataset.
+
+    This function performs data cleaning only. It does not apply the
+    geographic, landslide-type, or temporal filters used later in
+    filter_uglc_point_data().
+
+    Returns
+    -------
+    pd.DataFrame
+        Cleaned UGLC point dataset with:
+        - parsed START DATE and END DATE columns
+        - extracted longitude and latitude columns
+        - numeric numeric fields
+        - missing-value handling for -99999
+        - stripped string fields
+    """
+
+    df = df.copy()
+
+    # ============================================================
+    # Clean string columns
+    # ============================================================
+
+    string_columns = [
+        "WKT_GEOM",
+        "NEW DATASET",
+        "OLD DATASET",
+        "OLD ID",
+        "VERSION",
+        "COUNTRY",
+        "TYPE",
+        "PHYSICAL FACTORS",
+        "RECORD TYPE",
+        "NOTES",
+        "LINK",
+    ]
+
+    for column in string_columns:
+        if column in df.columns:
+            df[column] = df[column].astype("string").str.strip()
+
+    # ============================================================
+    # Convert numeric columns
+    # ============================================================
+
+    numeric_columns = [
+        "ID",
+        "ACCURACY",
+        "RELIABILITY",
+        "FATALITIES",
+        "INJURIES",
+    ]
+
+    for column in numeric_columns:
+        if column in df.columns:
+            df[column] = pd.to_numeric(
+                df[column],
+                errors="coerce",
+            )
+
+    # ============================================================
+    # Convert UGLC date columns
+    #
+    # UGLC dates are represented as YYYY/MM/DD, e.g.
+    # "1678/01/01" or "2023/12/31".
+    #
+    # Invalid/unparseable dates become NaT.
+    # ============================================================
+
+    date_columns = [
+        "START DATE",
+        "END DATE",
+    ]
+
+    for column in date_columns:
+        if column in df.columns:
+            df[column] = pd.to_datetime(
+                df[column],
+                format="%Y/%m/%d",
+                errors="coerce",
+            )
+
+    # ============================================================
+    # Treat UGLC's numeric missing-value sentinel as missing
+    #
+    # -99999 is used for fields such as FATALITIES and INJURIES.
+    # ============================================================
+
+    missing_value_columns = [
+        "FATALITIES",
+        "INJURIES",
+    ]
+
+    for column in missing_value_columns:
+        if column in df.columns:
+            df.loc[df[column] == -99999, column] = pd.NA
+
+    # ============================================================
+    # Extract coordinates from WKT_GEOM
+    #
+    # Example:
+    # POINT (-0.0008405636528011627 51.124182780413314)
+    #
+    # WKT uses:
+    #     POINT (longitude latitude)
+    # ============================================================
+
+    def extract_coordinates(
+        wkt_geometry: str,
+    ) -> tuple[float | None, float | None]:
+
+        if pd.isna(wkt_geometry):
+            return None, None
+
+        try:
+            geometry = wkt.loads(wkt_geometry)
+
+            if not isinstance(geometry, Point):
+                return None, None
+
+            return geometry.x, geometry.y
+
+        except Exception:
+            return None, None
+
+    coordinates = df["WKT_GEOM"].apply(extract_coordinates)
+
+    df[["longitude", "latitude"]] = pd.DataFrame(
+        coordinates.tolist(),
+        index=df.index,
+        columns=["longitude", "latitude"],
+    )
+
+    # ============================================================
+    # Make coordinate columns explicitly numeric
+    # ============================================================
+
+    df["longitude"] = pd.to_numeric(
+        df["longitude"],
+        errors="coerce",
+    )
+
+    df["latitude"] = pd.to_numeric(
+        df["latitude"],
+        errors="coerce",
+    )
+    
+    df.set_index(df['ID'], inplace=True)
+    
+    df.index.name = 'UGLC_ID'
+
+    return df
+
+
+# %%
 def filter_uglc_point_data(df: pd.DataFrame) -> pd.DataFrame:
-    JAN_1_2020_YYYY_MM_DD_STRING = "2020/01/01"
+    JAN_1_2020 = pd.Timestamp("2020-01-01")
     
     LANDSLIDE_TYPES_TO_CONSIDER = [
         'rotational sliding',
@@ -604,18 +828,807 @@ def filter_uglc_point_data(df: pd.DataFrame) -> pd.DataFrame:
     
     valid_eur_landslides = eur_df[(eur_df["TYPE"].isin(LANDSLIDE_TYPES_TO_CONSIDER))]
     
-    after_2020_valid_eur_landslides = valid_eur_landslides[valid_eur_landslides["START DATE"] > JAN_1_2020_YYYY_MM_DD_STRING]
+    valid_eur_landslides_after_2020 = valid_eur_landslides[
+        valid_eur_landslides["START DATE"] > JAN_1_2020
+    ]
     
-    return after_2020_valid_eur_landslides
+    return valid_eur_landslides_after_2020
 
 
 # %%
-def preprocess_uglc_point_data(df: pd.DataFrame):
-    pass
+RELIABILITY_TO_RADIUS_METERS: dict[int, float] = {
+    1: 100.0,
+    2: 100.0,
+    3: 250.0,
+    4: 250.0,
+    5: 500.0,
+    6: 500.0,
+    7: 1000.0,
+    8: 1000.0,
+}
 
 
 # %%
-uglc_point_data = read_uglc_point_data()
+def get_reliability_radius_meters(
+    reliability: int,
+) -> Optional[float]:
+    """
+    Return the spatial uncertainty radius in metres for a UGLC
+    reliability class.
+
+    Reliability classes 1-8 have defined upper spatial limits.
+    Classes 9 and 10 return None because they do not provide a
+    suitable finite radius for this workflow.
+    """
+
+    return RELIABILITY_TO_RADIUS_METERS.get(reliability)
+
+
+# %%
+from shapely.geometry import Point, Polygon
+from pyproj import CRS, Transformer
+
+
+# %%
+def create_uglc_search_region(
+    longitude: float,
+    latitude: float,
+    radius_meters: float,
+) -> tuple[Polygon, CRS]:
+    """
+    Create a circular search region around a UGLC point.
+
+    The circle is constructed in a local UTM coordinate system so
+    that the radius is expressed in metres.
+
+    Returns
+    -------
+    tuple[Polygon, CRS]
+        The circular polygon and the projected CRS used to create it.
+    """
+
+    # Determine the appropriate UTM zone for the point.
+    normalized_lon = (longitude + 180) % 360 - 180
+    utm_zone = int((normalized_lon + 180) // 6) + 1
+
+    if latitude >= 0:
+        epsg_code = 32600 + utm_zone
+    else:
+        epsg_code = 32700 + utm_zone
+
+    utm_crs = CRS.from_epsg(epsg_code)
+
+    transformer_to_utm = Transformer.from_crs(
+        "EPSG:4326",
+        utm_crs,
+        always_xy=True,
+    )
+
+    x, y = transformer_to_utm.transform(
+        longitude,
+        latitude,
+    )
+
+    point = Point(x, y)
+
+    search_region = point.buffer(
+        radius_meters,
+        quad_segs=16,
+    )
+
+    return search_region, utm_crs
+
+
+# %%
+def get_egms_bbox_from_region(
+    region: Polygon,
+    region_crs: CRS,
+) -> list[list[float]]:
+    """
+    Convert a projected UGLC search region into the WGS84 bounding
+    box required by the EGMS API.
+
+    Returns
+    -------
+    list[list[float]]
+        Bounding box in the EGMS format:
+
+        [
+            [min_lon, min_lat],
+            [max_lon, max_lat]
+        ]
+    """
+
+    transformer_to_wgs84 = Transformer.from_crs(
+        region_crs,
+        "EPSG:4326",
+        always_xy=True,
+    )
+
+    min_x, min_y, max_x, max_y = region.bounds
+
+    min_lon, min_lat = transformer_to_wgs84.transform(
+        min_x,
+        min_y,
+    )
+
+    max_lon, max_lat = transformer_to_wgs84.transform(
+        max_x,
+        max_y,
+    )
+
+    bbox: list[list[float]] = [
+        [min_lon, min_lat],
+        [max_lon, max_lat],
+    ]
+
+    return bbox
+
+
+# %%
+def query_egms_products_for_uglc_point(
+    uglc_record: pd.Series,
+    api_endpoint: str,
+    headers: dict[str, str],
+    levels: list[str],
+    releases: list[str],
+) -> Optional[dict[str, Any]]:
+    """
+    Query EGMS products covering the spatial uncertainty region
+    of one UGLC point.
+    """
+
+    longitude = float(uglc_record["longitude"])
+    latitude = float(uglc_record["latitude"])
+    reliability = int(uglc_record["RELIABILITY"])
+
+    radius_meters = get_reliability_radius_meters(
+        reliability
+    )
+
+    if radius_meters is None:
+        return None
+
+    region, region_crs = create_uglc_search_region(
+        longitude=longitude,
+        latitude=latitude,
+        radius_meters=radius_meters,
+    )
+
+    bbox = get_egms_bbox_from_region(
+        region=region,
+        region_crs=region_crs,
+    )
+
+    return query_egms_products(
+        api_endpoint=api_endpoint,
+        bbox=bbox,
+        levels=levels,
+        releases=releases,
+    )
+
+
+# %%
+def egms_hit_intersects_uglc_region(
+    hit: dict[str, Any],
+    uglc_region: Polygon,
+    uglc_region_crs: CRS,
+) -> bool:
+    """
+    Determine whether an EGMS product's actual coverage polygon
+    intersects the UGLC spatial uncertainty region.
+    """
+
+    egms_polygon = Polygon(hit["poly"])
+
+    transformer = Transformer.from_crs(
+        "EPSG:4326",
+        uglc_region_crs,
+        always_xy=True,
+    )
+
+    projected_coordinates = [
+        transformer.transform(longitude, latitude)
+        for longitude, latitude in egms_polygon.exterior.coords
+    ]
+
+    projected_egms_polygon = Polygon(
+        projected_coordinates
+    )
+
+    return projected_egms_polygon.intersects(
+        uglc_region
+    )
+
+
+# %%
+def filter_egms_hits_by_uglc_region(
+    result: dict[str, Any],
+    uglc_region: Polygon,
+    uglc_region_crs: CRS,
+) -> list[dict[str, Any]]:
+    """
+    Return EGMS products whose actual coverage polygon intersects
+    the UGLC spatial uncertainty region.
+    """
+
+    relevant_hits: list[dict[str, Any]] = []
+
+    for hit in result.get("hits", []):
+        if egms_hit_intersects_uglc_region(
+            hit=hit,
+            uglc_region=uglc_region,
+            uglc_region_crs=uglc_region_crs,
+        ):
+            relevant_hits.append(hit)
+
+    return relevant_hits
+
+
+# %%
+def save_egms_product_metadata(
+    hits: list[dict[str, Any]],
+    output_path: Path,
+) -> None:
+    """
+    Save metadata for the EGMS products selected for download.
+    """
+    metadata = pd.DataFrame(hits)
+
+    metadata.to_csv(
+        output_path,
+        index=False,
+    )
+
+
+# %%
+def download_egms_data_for_all_uglc_points(
+    uglc_data: pd.DataFrame,
+    api_endpoint: str,
+    headers: dict[str, str],
+    levels: list[str],
+    releases: list[str],
+) -> None:
+    """
+    Query and download EGMS products for all UGLC points.
+
+    For each UGLC point:
+        1. Determine its spatial uncertainty radius from RELIABILITY.
+        2. Create the corresponding search region.
+        3. Query EGMS products using the region's bounding box.
+        4. Filter products by their actual coverage polygon.
+        5. Download the relevant EGMS ZIP files.
+
+    The process is designed to continue if an individual UGLC point
+    or EGMS product fails.
+
+    Existing downloaded ZIP files are skipped by
+    download_egms_zip_files().
+
+    Parameters
+    ----------
+    uglc_data:
+        Preprocessed and filtered UGLC point dataframe.
+
+    api_endpoint:
+        EGMS API endpoint.
+
+    headers:
+        Authentication headers for the EGMS API.
+
+    levels:
+        EGMS product levels to query, e.g. ["L2A"].
+
+    releases:
+        EGMS releases to query, e.g. ["2020-2024"].
+    """
+
+    # ------------------------------------------------------------
+    # Logging setup
+    # ------------------------------------------------------------
+
+    EGMS_DATA_DIR.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    log_file_path = EGMS_DATA_DIR / "uglc_egms_download_log.txt"
+
+    def log(message: str) -> None:
+        timestamp = pd.Timestamp.now().strftime(
+            "%Y-%m-%d %H:%M:%S"
+        )
+
+        log_message = f"[{timestamp}] {message}"
+
+        print(log_message)
+
+        with log_file_path.open(
+            "a",
+            encoding="utf-8",
+        ) as log_file:
+            log_file.write(log_message + "\n")
+
+    # ------------------------------------------------------------
+    # Overall counters
+    # ------------------------------------------------------------
+    
+    mapping_file_path = (
+        EGMS_DATA_DIR
+        / "uglc_egms_product_mapping.csv"
+    )
+
+    total_points = len(uglc_data)
+
+    successful_points = 0
+    failed_points = 0
+    points_without_products = 0
+
+    total_products_found = 0
+    total_products_downloaded = 0
+
+    log("============================================================")
+    log("Starting EGMS download process")
+    log(f"UGLC points to process: {total_points}")
+    log(f"EGMS levels: {levels}")
+    log(f"EGMS releases: {releases}")
+    log("============================================================")
+
+    # ------------------------------------------------------------
+    # Process every UGLC point
+    # ------------------------------------------------------------
+
+    for point_number, (index, uglc_record) in enumerate(
+        uglc_data.iterrows(),
+        start=1,
+    ):
+
+        log(f"\n------------------------------------------------------------")
+
+        log(
+            f"Processing UGLC point "
+            f"{point_number}/{total_points} "
+            f"(dataframe index: {index})"
+        )
+
+        try:
+            # ----------------------------------------------------
+            # Extract UGLC information
+            # ----------------------------------------------------
+
+            uglc_id = uglc_record.get(
+                "ID",
+                index,
+            )
+
+            longitude = float(
+                uglc_record["longitude"]
+            )
+
+            latitude = float(
+                uglc_record["latitude"]
+            )
+
+            reliability = int(
+                uglc_record["RELIABILITY"]
+            )
+
+            radius_meters = (
+                get_reliability_radius_meters(
+                    reliability
+                )
+            )
+
+            if radius_meters is None:
+                log(
+                    f"SKIPPED: UGLC ID {uglc_id} has "
+                    f"unsupported reliability class "
+                    f"{reliability}."
+                )
+
+                continue
+
+            log(
+                f"UGLC ID: {uglc_id}"
+            )
+
+            log(
+                f"Coordinates: "
+                f"({longitude}, {latitude})"
+            )
+
+            log(
+                f"Reliability: {reliability}"
+            )
+
+            log(
+                f"Search radius: "
+                f"{radius_meters} m"
+            )
+
+            # ----------------------------------------------------
+            # Create UGLC search region
+            # ----------------------------------------------------
+
+            region, region_crs = (
+                create_uglc_search_region(
+                    longitude=longitude,
+                    latitude=latitude,
+                    radius_meters=radius_meters,
+                )
+            )
+
+            # ----------------------------------------------------
+            # Query EGMS
+            # ----------------------------------------------------
+
+            log(
+                "Querying EGMS..."
+            )
+
+            result = (
+                query_egms_products_for_uglc_point(
+                    uglc_record=uglc_record,
+                    api_endpoint=api_endpoint,
+                    headers=headers,
+                    levels=levels,
+                    releases=releases,
+                )
+            )
+
+            if result is None:
+                log(
+                    "SKIPPED: No EGMS result returned."
+                )
+
+                points_without_products += 1
+                continue
+
+            api_hits = result.get(
+                "hits",
+                [],
+            )
+
+            log(
+                f"EGMS API returned "
+                f"{len(api_hits)} products."
+            )
+
+            # ----------------------------------------------------
+            # Filter products using actual EGMS coverage polygons
+            # ----------------------------------------------------
+
+            relevant_hits = (
+                filter_egms_hits_by_uglc_region(
+                    result=result,
+                    uglc_region=region,
+                    uglc_region_crs=region_crs,
+                )
+            )
+
+            number_of_relevant_products = len(
+                relevant_hits
+            )
+
+            total_products_found += (
+                number_of_relevant_products
+            )
+
+            log(
+                f"Relevant EGMS products: "
+                f"{number_of_relevant_products}"
+            )
+
+            if not relevant_hits:
+                log(
+                    "No EGMS product coverage intersects "
+                    "the UGLC search region."
+                )
+
+                points_without_products += 1
+                successful_points += 1
+
+                continue
+
+            # ----------------------------------------------------
+            # Build a result containing only relevant hits
+            #
+            # This allows the existing
+            # get_dataset_download_links()
+            # function to be used unchanged.
+            # ----------------------------------------------------
+
+            filtered_result = {
+                "hits": relevant_hits,
+                "id": result["id"],
+            }
+
+            # ----------------------------------------------------
+            # Get download links
+            # ----------------------------------------------------
+
+            download_links = (
+                get_dataset_download_links(
+                    filtered_result
+                )
+            )
+            
+            egms_zip_names = [
+                url.split("/")[-1].split("?")[0]
+                for url in download_links
+            ]
+            
+            mapping_rows = pd.DataFrame(
+                {
+                    "uglc_id": [uglc_id] * len(egms_zip_names),
+                    "uglc_dataframe_index": [index] * len(egms_zip_names),
+                    "egms_zip_name": egms_zip_names,
+                }
+            )
+
+            mapping_rows.to_csv(
+                mapping_file_path,
+                mode="a",
+                header=not mapping_file_path.exists(),
+                index=False,
+            )
+
+            log(
+                f"Preparing to download "
+                f"{len(download_links)} EGMS ZIP files."
+            )
+
+            # ----------------------------------------------------
+            # Download EGMS products
+            # ----------------------------------------------------
+
+            downloaded_paths = (
+                download_egms_zip_files(
+                    download_links,
+                    temp_dir=False
+                )
+            )
+
+            total_products_downloaded += len(downloaded_paths)
+
+            log(
+                f"Successfully available ZIP files: "
+                f"{len(downloaded_paths)}/"
+                f"{len(download_links)}"
+            )
+
+            # ----------------------------------------------------
+            # Determine point status
+            # ----------------------------------------------------
+
+            if len(downloaded_paths) == len(download_links):
+                successful_points += 1
+
+                log(
+                    f"SUCCESS: Completed UGLC ID "
+                    f"{uglc_id}."
+                )
+
+            else:
+                failed_points += 1
+
+                log(
+                    f"PARTIAL FAILURE: UGLC ID "
+                    f"{uglc_id}. "
+                    f"{len(downloaded_paths)}/"
+                    f"{len(download_links)} products "
+                    f"available."
+                )
+
+        except Exception as error:
+            # ----------------------------------------------------
+            # Failure of one UGLC point must not stop the entire
+            # 553-point process.
+            # ----------------------------------------------------
+
+            failed_points += 1
+
+            log(
+                f"FAILED UGLC point "
+                f"{point_number}/{total_points} "
+                f"(dataframe index: {index})"
+            )
+
+            log(
+                f"{type(error).__name__}: {error}"
+            )
+
+            log(
+                "Continuing with the next UGLC point."
+            )
+
+            continue
+
+    # ------------------------------------------------------------
+    # Final summary
+    # ------------------------------------------------------------
+
+    log(
+        "\n============================================================"
+    )
+
+    log(
+        "EGMS download process finished."
+    )
+
+    log(
+        f"Total UGLC points: "
+        f"{total_points}"
+    )
+
+    log(
+        f"Successfully processed: "
+        f"{successful_points}"
+    )
+
+    log(
+        f"Failed/partially failed: "
+        f"{failed_points}"
+    )
+
+    log(
+        f"Points without relevant EGMS products: "
+        f"{points_without_products}"
+    )
+
+    log(
+        f"Relevant EGMS products found: "
+        f"{total_products_found}"
+    )
+
+    log(
+        f"ZIP files successfully available: "
+        f"{total_products_downloaded}"
+    )
+
+    log(
+        "============================================================"
+    )
+
+
+# %%
+uglc_point_data = filter_uglc_point_data(
+    preprocess_uglc_point_data(
+        read_uglc_point_data()
+    )
+)
+
+# %%
+FINAL_UGLC_POINT_FILE_PATH = PROJECT_ROOT / "data" / "delimiter_fixed_data" / "UGLC" / "Final_UGLC_point.csv"
+
+uglc_point_data.to_csv(FINAL_UGLC_POINT_FILE_PATH, index=True)
+
+# %%
+uglc_point_data
+
+# %%
+download_egms_data_for_all_uglc_points(
+    uglc_data=uglc_point_data,
+    api_endpoint=api_endpoint,
+    headers=headers,
+    levels=["L2A"],
+    releases=["2020-2024"],
+)
+
+# %%
+EGMS_UGLC_POINTS_DIR = EGMS_DATA_DIR / "EGMS_UGLC_Points"
+
+# %%
+all_egms_uglc_zip_files = get_all_zip_files_from_dir(EGMS_UGLC_POINTS_DIR)
+
+extract_egms_zip_files(all_egms_uglc_zip_files)
+
+# %%
+all_egms_uglc_csv_files = get_all_csv_files_from_dir(EGMS_UGLC_POINTS_DIR)
+
+# %%
+len(all_egms_uglc_zip_files)
+
+# %%
+len(all_egms_uglc_csv_files)
+
+# %%
+assert False
+
+# %% [markdown]
+# # Debug Space
+
+# %%
+uglc_record = uglc_point_data.loc[3346]
+print("UGLC ID:", uglc_record["ID"])
+print("Country:", uglc_record["COUNTRY"])
+print("Longitude:", uglc_record["longitude"])
+print("Latitude:", uglc_record["latitude"])
+print("Reliability:", uglc_record["RELIABILITY"])
+print(
+    "Radius:",
+    get_reliability_radius_meters(
+        int(uglc_record["RELIABILITY"])
+    ),
+)
+
+# %%
+region, region_crs = create_uglc_search_region(
+    longitude=float(uglc_record["longitude"]),
+    latitude=float(uglc_record["latitude"]),
+    radius_meters=get_reliability_radius_meters(
+        int(uglc_record["RELIABILITY"])
+    ),
+)
+
+bbox = get_egms_bbox_from_region(
+    region=region,
+    region_crs=region_crs,
+)
+
+print("EGMS bbox:")
+print(bbox)
+
+# %%
+raw_result = query_egms_products(
+    api_endpoint=api_endpoint,
+    bbox=bbox,
+    levels=["L2A"],
+    releases=["2020-2024"],
+)
+
+print("Query ID:", raw_result.get("id"))
+print("Number of hits:", len(raw_result.get("hits", [])))
+print("Raw result:")
+display(raw_result)
+
+# %%
+print(headers.keys())
+
+# %%
+for key, value in headers.items():
+    if key.lower() == "authorization":
+        print(
+            key,
+            value[:30] + "..." if value else value
+        )
+    else:
+        print(key, value)
+
+# %%
+assert False
+
+# %%
+uglc_record = uglc_point_data.iloc[0]
+
+longitude = float(uglc_record["longitude"])
+latitude = float(uglc_record["latitude"])
+reliability = int(uglc_record["RELIABILITY"])
+
+# radius_meters = get_reliability_radius_meters(
+#     reliability
+# )
+
+radius_meters = get_reliability_radius_meters(reliability)
+
+print("UGLC ID:", uglc_record["ID"])
+print("Longitude:", longitude)
+print("Latitude:", latitude)
+print("Reliability:", reliability)
+print("Radius:", radius_meters)
+
+# %%
+uglc_record = uglc_point_data.iloc[0]
+
+result = query_egms_products_for_uglc_point(
+    uglc_record=uglc_record,
+    api_endpoint=api_endpoint,
+    headers=headers,
+    levels=["L2A"],
+    releases=["2020-2024"],
+)
+
+display(result)
 
 # %%
 bbox: list[list[float]] = [
@@ -625,7 +1638,6 @@ bbox: list[list[float]] = [
 
 result = query_egms_products(
     api_endpoint=api_endpoint,
-    headers=headers,
     bbox=bbox,
     levels=["L2A"],
     releases=["2020-2024"],
@@ -641,48 +1653,3 @@ egms_csv_file_paths = get_all_csv_files_from_dir(EGMS_DATA_DIR)
 
 # %%
 display(egms_csv_file_paths)
-
-# %%
-assert False
-
-# %% [markdown]
-# ### Query without bounding box
-#
-# Let's try making a query without a bounding box.
-
-# %%
-query = {"id": None,
-         "swath" : "IW1",
-         "burstCycle" : "0840",
-         "direction" : "descending",
-         "releases" : ["2019-2023"],
-         "levels" : ["L2B"]
-         }
-r = requests.post(f"{api_endpoint}/search", headers=headers, data=json.dumps(query))
-result = r.json()
-print(result["message"]) if "message" in result else None
-print(f"Got {len(result['hits'])} hits. First hit:")
-result["hits"][0] if len(result["hits"]) > 0 else None
-
-
-# %%
-# Let's run a query for a single L3 dataset
-query = {"id": None,
-         "tileId" : "E40N30",
-         "releases" : ["2019-2023"],
-         "levels" : ["L3"],
-         "productType" : "ORTHO-UP"
-         }
-r = requests.post(f"{api_endpoint}/search", headers=headers, data=json.dumps(query))
-result = r.json()
-result
-
-# %%
-links = []
-for hit in result["hits"]:
-    link = f"{api_endpoint}/download/{hit['filename']}?id={result['id']}"
-    links.append(link)
-print(links)
-
-# %% [markdown]
-# The resulting links can be used to download datasets by calling an external tool such as `curl` or `wget` or by implementing your own download code in your language of choice. Note that if the query ID is idle (i.e, not used to download anything or perform additional queries), the ID will eventually expire and the query must be performed again to obtain a new query ID.
