@@ -457,7 +457,7 @@ def process_egms_file(
         "inside_uglc_buffer": 0,
         "outside_uglc_buffer": 0,
         "elsus_no_data": 0,
-        "elsus_high_or_very_high": 0,
+        "elsus_filtered": 0,
         "accepted": 0,
     }
 
@@ -561,18 +561,18 @@ def process_egms_file(
         # Remove high / very-high susceptibility
         # ----------------------------------------------------
 
-        high_susceptibility_mask = (
+        elsus_filtered_mask = (
             ~chunk["elsus_class"].isin(
                 ALLOWED_ELSUS_CLASSES
             )
         )
 
-        statistics["elsus_high_or_very_high"] += int(
-            high_susceptibility_mask.sum()
+        statistics["elsus_filtered"] += int(
+            elsus_filtered_mask.sum()
         )
 
         chunk = chunk.loc[
-            ~high_susceptibility_mask
+            ~elsus_filtered_mask
         ].copy()
 
         if chunk.empty:
@@ -687,7 +687,7 @@ def main() -> None:
         "inside_uglc_buffer": 0,
         "outside_uglc_buffer": 0,
         "elsus_no_data": 0,
-        "elsus_high_or_very_high": 0,
+        "elsus_filtered": 0,
         "accepted": 0,
     }
 
