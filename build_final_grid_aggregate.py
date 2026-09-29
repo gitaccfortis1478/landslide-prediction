@@ -4,7 +4,7 @@ import gc
 import time
 from pathlib import Path
 from typing import Iterator
-
+import math
 import numpy as np
 import pandas as pd
 import pyarrow as pa
@@ -70,7 +70,7 @@ OUTPUT_DIR = (
 
 FINAL_OUTPUT_FILE = (
     OUTPUT_DIR
-    / "grid_aggregation_final.parquet"
+    / "grid_aggregation_final_with_point_aggregations.parquet"
 )
 
 
@@ -98,7 +98,7 @@ PRODUCT_PARTIAL_DIR = (
 # Processing configuration
 # ============================================================
 
-EGMS_READ_CHUNK_SIZE = 50_000
+EGMS_READ_CHUNK_SIZE = 500_000
 
 # Number of features processed simultaneously during the
 # final merge.

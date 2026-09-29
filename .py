@@ -1,8 +1,31 @@
 import pandas as pd
+import pyarrow.parquet as pq
 
-pd.read_parquet(
-    r"data\final\grid_dataset\grid_aggregation_filtered.parquet"
-).to_csv("temp/grid_aggregation_filtered.parquet.csv")
+parquet_file = r"data\final\grid_dataset\grid_aggregation_final_with_point_aggregations.parquet"
+
+table = pq.ParquetFile(parquet_file).read_row_group(0)
+df = table.slice(0, 1).to_pandas()
+
+df.to_csv(
+    "temp/grid_aggregation_final_with_point_aggregations.csv",
+    index=False
+)
+
+# pd.read_parquet(
+#     r"data\final\grid_dataset\grid_aggregation_final_with_point_aggregations.parquet",
+# ).to_csv("temp/grid_aggregation_final_with_point_aggregations.parquet.csv")
+
+# pd.read_parquet(
+#     r"data\final\grid_dataset\grid_aggregation_final_filtered.parquet"
+# ).to_csv("temp/grid_aggregation_final_filtered.parquet")
+
+# pd.read_parquet(
+#     r"data\final\grid_dataset\_final_aggregation_temp\product_partials\EGMS_L2a_001_0295_IW3_VV_2020_2024_1.parquet"
+# ).to_csv("temp/EGMS_L2a_001_0295_IW3_VV_2020_2024_1.parquet.csv")
+
+# pd.read_parquet(
+#     r"data\final\grid_dataset\grid_aggregation_filtered.parquet"
+# ).to_csv("temp/grid_aggregation_filtered.parquet.csv")
 
 # pd.read_parquet(
 #     r"data\final\grid_dataset\grid_aggregation.parquet"
