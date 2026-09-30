@@ -12,17 +12,27 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.utils.class_weight import compute_class_weight
 
+from data_column_utilities import get_observation_history_columns, get_target_columns_and_no_landslide_columns
+import current_data_columns
 
-TARGET_CLASS_NAMES = [
-    "landslide_in_next_1_to_7_days",
-    "landslide_in_next_8_to_14_days",
-    "landslide_in_next_15_to_21_days",
-    "landslide_in_next_22_to_28_days",
-    "no_landslide_within_next_28_days",
-]
+# TARGET_CLASS_NAMES = [
+#     "landslide_in_next_1_to_7_days",
+#     "landslide_in_next_8_to_14_days",
+#     "landslide_in_next_15_to_21_days",
+#     "landslide_in_next_22_to_28_days",
+#     "no_landslide_within_next_28_days",
+# ]
+
+NUMBER_OF_PREVIOUS_OBSERVATIONS_TO_CONSIDER = current_data_columns.NUMBER_OF_PREVIOUS_OBSERVATIONS_TO_CONSIDER
+
+TARGET_CLASS_RANGES = current_data_columns.TARGET_CLASS_RANGES
+
+TARGET_CLASS_NAME, _ = get_target_columns_and_no_landslide_columns(TARGET_CLASS_RANGES)
+
+OBSERVATION_HISTORY_COLUMNS = get_observation_history_columns(NUMBER_OF_PREVIOUS_OBSERVATIONS_TO_CONSIDER)
 
 TARGET_CLASS_TO_INDEX = {
-    name: index for index, name in enumerate(TARGET_CLASS_NAMES)
+    name: index for index, name in enumerate(TARGET_CLASS_NAME)
 }
 
 IDENTIFIER_COLUMNS = ["grid_x", "grid_y", "cutoff_date"]
@@ -45,10 +55,7 @@ MODEL_FEATURE_COLUMNS = [
     "mean_acceleration_std", "std_acceleration_std",
     "mean_seasonality", "std_seasonality",
     "mean_seasonality_std", "std_seasonality_std",
-    "observation_1_age_at_cutoff", "mean_observation_1", "std_observation_1",
-    "observation_2_age_at_cutoff", "mean_observation_2", "std_observation_2",
-    "observation_3_age_at_cutoff", "mean_observation_3", "std_observation_3",
-    "observation_4_age_at_cutoff", "mean_observation_4", "std_observation_4",
+    *OBSERVATION_HISTORY_COLUMNS
 ]
 
 
@@ -81,7 +88,7 @@ def validate_multiclass_dataset(data: pd.DataFrame) -> None:
         raise ValueError("Missing required columns:\n" + "\n".join(missing))
 
     unknown_targets = sorted(
-        set(data["target_class"].dropna().unique()) - set(TARGET_CLASS_NAMES)
+        set(data["target_class"].dropna().unique()) - set(TARGET_CLASS_NAME)
     )
     if unknown_targets:
         raise ValueError("Unknown target classes:\n" + "\n".join(unknown_targets))
