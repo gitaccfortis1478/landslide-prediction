@@ -425,7 +425,7 @@ def is_valid_cutoff(
 
     # Four observations must exist before or on the cutoff.
     observations = get_n_latest_observations(
-        10,
+        4,
         cutoff_date,
         available_dates,
     )
@@ -868,7 +868,7 @@ def sample_negative_grid_cutoffs(
 
         if (
             get_n_latest_observations(
-                10,
+                4,
                 candidate,
                 available_dates,
             )
@@ -911,7 +911,7 @@ def sample_negative_grid_cutoffs(
 
         if (
             get_n_latest_observations(
-                10,
+                4,
                 candidate,
                 available_dates,
             )
@@ -1480,7 +1480,7 @@ def main() -> None:
 
                 n_observations = (
                     get_n_latest_observations(
-                        10,
+                        4,
                         cutoff_date,
                         available_dates,
                     )
