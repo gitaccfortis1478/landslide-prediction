@@ -315,6 +315,30 @@ def get_four_latest_observations(
     ]
 
 
+def get_n_latest_observations(
+    n: int,
+    cutoff_date: pd.Timestamp,
+    available_dates: list[pd.Timestamp],
+) -> list[pd.Timestamp] | None:
+    """
+    Return the four most recent EGMS dates <= cutoff.
+
+    Dates are returned oldest -> newest.
+    """
+
+    position = bisect_right(
+        available_dates,
+        cutoff_date,
+    )
+
+    if position < n:
+        return None
+
+    return available_dates[
+        position - n : position
+    ]
+
+
 # ============================================================
 # Target classification
 # ============================================================
@@ -400,7 +424,8 @@ def is_valid_cutoff(
         return False
 
     # Four observations must exist before or on the cutoff.
-    observations = get_four_latest_observations(
+    observations = get_n_latest_observations(
+        10,
         cutoff_date,
         available_dates,
     )
@@ -842,7 +867,8 @@ def sample_negative_grid_cutoffs(
     for candidate in shuffled_pool:
 
         if (
-            get_four_latest_observations(
+            get_n_latest_observations(
+                10,
                 candidate,
                 available_dates,
             )
@@ -884,7 +910,8 @@ def sample_negative_grid_cutoffs(
         )
 
         if (
-            get_four_latest_observations(
+            get_n_latest_observations(
+                10,
                 candidate,
                 available_dates,
             )
@@ -1451,14 +1478,15 @@ def main() -> None:
 
             for cutoff_date in all_cutoffs:
 
-                four_observations = (
-                    get_four_latest_observations(
+                n_observations = (
+                    get_n_latest_observations(
+                        10,
                         cutoff_date,
                         available_dates,
                     )
                 )
 
-                if four_observations is None:
+                if n_observations is None:
                     continue
 
                 target_class, _ = classify_cutoff(
@@ -1482,7 +1510,7 @@ def main() -> None:
                 # ------------------------------------------------
 
                 for observation_number, observation_date in enumerate(
-                    four_observations,
+                    n_observations,
                     start=1,
                 ):
 
