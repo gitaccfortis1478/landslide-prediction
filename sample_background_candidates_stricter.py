@@ -9,6 +9,7 @@ import pandas as pd
 import rasterio
 from pyproj import Transformer
 from scipy.spatial import KDTree
+from typing import Literal
 
 
 # ============================================================
@@ -16,6 +17,8 @@ from scipy.spatial import KDTree
 # ============================================================
 
 PROJECT_ROOT = Path(__file__).resolve().parent
+
+LEVEL: Literal["L2A", "L2B", "L3"] = "L2B"
 
 UGLC_POINT_FILE_PATH = (
     PROJECT_ROOT
@@ -35,6 +38,7 @@ EGMS_DATA_DIR = (
 EGMS_UGLC_DATA_DIR = (
     EGMS_DATA_DIR
     / "EGMS_UGLC_Points"
+    / LEVEL
 )
 
 ELSUS_SUSCEPTIBILITY_PATH = (

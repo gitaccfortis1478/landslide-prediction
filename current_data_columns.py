@@ -1,6 +1,0 @@
-NUMBER_OF_PREVIOUS_OBSERVATIONS_TO_CONSIDER = 10
-
-TARGET_CLASS_RANGES = {
-    "landslide_in_next_1_to_30_days": (1, 30)
-}
-

@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 import pyarrow as pa
 import pyarrow.dataset as ds
+from typing import Literal
 
 
 # ============================================================
@@ -16,6 +17,8 @@ import pyarrow.dataset as ds
 # ============================================================
 
 PROJECT_ROOT = Path(__file__).resolve().parent
+
+LEVEL: Literal["L2A", "L2B", "L3"] = "L2B"
 
 FINAL_GRID_FILE = (
     PROJECT_ROOT
@@ -51,6 +54,7 @@ EGMS_DATA_DIR = (
 EGMS_UGLC_DATA_DIR = (
     EGMS_DATA_DIR
     / "EGMS_UGLC_Points"
+    / LEVEL
 )
 
 UGLC_FILE = (

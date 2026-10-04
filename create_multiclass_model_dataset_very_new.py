@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 from data_column_utilities import get_observation_history_columns, get_target_columns_and_no_landslide_columns
-import current_data_columns
+import current_data_details
 
 # ============================================================
 # Configuration
@@ -40,15 +40,15 @@ OUTPUT_DIR = (
     / "model_dataset"
 )
 
-NUMBER_OF_PREVIOUS_OBSERVATIONS_TO_CONSIDER = current_data_columns.NUMBER_OF_PREVIOUS_OBSERVATIONS_TO_CONSIDER
+NUMBER_OF_PREVIOUS_OBSERVATIONS_TO_CONSIDER = current_data_details.NUMBER_OF_PREVIOUS_OBSERVATIONS_TO_CONSIDER
 
-TARGET_CLASS_RANGES = current_data_columns.TARGET_CLASS_RANGES
+TARGET_CLASS_RANGES = current_data_details.TARGET_CLASS_RANGES
 
 RANGES = "_".join([f"{range[0]}-{range[1]}" for range in TARGET_CLASS_RANGES.values()])
 
 OUTPUT_FILE = (
     OUTPUT_DIR
-    / f"landslide_multiclass_dataset_hist_{NUMBER_OF_PREVIOUS_OBSERVATIONS_TO_CONSIDER}_{RANGES}.csv"
+    / f"{current_data_details.get_filename_prefix()}landslide_multiclass_dataset{current_data_details.get_filename_suffix()}.csv"
 )
 
 
@@ -61,7 +61,8 @@ OUTPUT_FILE = (
 # lower for some events.
 CUTOFFS_PER_EVENT = 10
 
-NEGATIVE_CUTOFFS_PER_GRID = 5
+NEGATIVE_CUTOFFS_PER_NON_LANDSLIDE_GRID = 2
+# NEGATIVE_CUTOFFS_PER_NON_LANDSLIDE_GRID = 1
 
 RANDOM_SEED = 42
 
@@ -74,7 +75,7 @@ LOCAL_CONTEXT_DAYS = 180
 
 # Number of exploratory local/global cutoffs after the
 # four target-window cutoffs and two no-event cutoffs.
-EXPLORATORY_CUTOFFS = 4
+EXPLORATORY_CUTOFFS = 6
 
 # Two deliberately no-event cutoffs are attempted per event.
 NO_EVENT_CUTOFFS = 2
@@ -309,7 +310,7 @@ def get_n_latest_observations(
     available_dates: list[pd.Timestamp],
 ) -> list[pd.Timestamp] | None:
     """
-    Return the four most recent EGMS dates <= cutoff.
+    Return the n most recent EGMS dates <= cutoff.
 
     Dates are returned oldest -> newest.
     """
@@ -399,7 +400,7 @@ def is_valid_cutoff(
     if cutoff_date in used_cutoffs:
         return False
 
-    # Four observations must exist before or on the cutoff.
+    # n observations must exist before or on the cutoff.
     observations = get_n_latest_observations(
         NUMBER_OF_PREVIOUS_OBSERVATIONS_TO_CONSIDER,
         cutoff_date,
@@ -854,7 +855,7 @@ def sample_negative_grid_cutoffs(
 
         selected.add(candidate)
 
-        if len(selected) >= NEGATIVE_CUTOFFS_PER_GRID:
+        if len(selected) >= NEGATIVE_CUTOFFS_PER_NON_LANDSLIDE_GRID:
             return sorted(selected)
 
     # Fallback: genuinely random calendar dates.
@@ -867,7 +868,7 @@ def sample_negative_grid_cutoffs(
 
     while (
         len(selected)
-        < NEGATIVE_CUTOFFS_PER_GRID
+        < NEGATIVE_CUTOFFS_PER_NON_LANDSLIDE_GRID
         and attempts < CUTOFF_SEARCH_ATTEMPTS
     ):
 
@@ -1473,7 +1474,7 @@ def main() -> None:
                 }
 
                 # ------------------------------------------------
-                # Add the four observations.
+                # Add the n observations.
                 # ------------------------------------------------
 
                 for observation_number, observation_date in enumerate(
