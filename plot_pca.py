@@ -5,6 +5,7 @@ import pandas as pd
 import seaborn as sns
 from sklearn.decomposition import PCA
 from sklearn.preprocessing import StandardScaler
+from typing import Literal
 
 
 # ============================================================
@@ -13,10 +14,13 @@ from sklearn.preprocessing import StandardScaler
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 
+LEVEL: Literal["L2A", "L2B", "L3"] = "L2B"
+
 DATA_PATH = (
     PROJECT_ROOT
     / "data"
     / "final"
+    / LEVEL
     / "model_dataset"
     / "landslide_multiclass_dataset.csv"
 )

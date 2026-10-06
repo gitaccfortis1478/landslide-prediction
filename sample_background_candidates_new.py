@@ -54,6 +54,7 @@ OUTPUT_DIR = (
     PROJECT_ROOT
     / "data"
     / "processed_data"
+    / LEVEL
     / "background_new"
 )
 

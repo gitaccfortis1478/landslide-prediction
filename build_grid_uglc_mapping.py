@@ -17,6 +17,7 @@ GRID_AGGREGATION_FILE = (
     PROJECT_ROOT
     / "data"
     / "final"
+    / LEVEL
     / "grid_dataset"
     / "grid_aggregation.parquet"
 )
@@ -25,6 +26,7 @@ POINT_MAPPING_DIR = (
     PROJECT_ROOT
     / "data"
     / "final"
+    / LEVEL
     / "grid_dataset"
     / "point_grid_mapping"
     / "landslide"
@@ -34,9 +36,9 @@ POSITIVE_EGMS_FILE = (
     PROJECT_ROOT
     / "data"
     / "processed_data"
+    / LEVEL
     / "EGMS_UGLC"
     / "all_positive_egms.csv"
-    / LEVEL
 )
 
 UGLC_FILE = (
@@ -51,6 +53,7 @@ OUTPUT_FILE = (
     PROJECT_ROOT
     / "data"
     / "final"
+    / LEVEL
     / "grid_dataset"
     / "grid_uglc_mapping.parquet"
 )

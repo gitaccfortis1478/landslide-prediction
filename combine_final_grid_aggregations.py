@@ -1,5 +1,5 @@
 from pathlib import Path
-
+from typing import Literal
 import duckdb
 
 
@@ -9,10 +9,13 @@ import duckdb
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 
+LEVEL: Literal["L2A", "L2B", "L3"] = "L2B"
+
 POINT_AGGREGATION_FILE = (
     PROJECT_ROOT
     / "data"
     / "final"
+    / LEVEL
     / "grid_dataset"
     / "grid_aggregation_final_with_point_aggregations.parquet"
 )
@@ -21,6 +24,7 @@ FILTERED_GRID_FILE = (
     PROJECT_ROOT
     / "data"
     / "final"
+    / LEVEL
     / "grid_dataset"
     / "grid_aggregation_final_filtered.parquet"
 )
@@ -29,6 +33,7 @@ OUTPUT_FILE = (
     PROJECT_ROOT
     / "data"
     / "final"
+    / LEVEL
     / "grid_dataset"
     / "all_details_of_final_grids.csv"
 )

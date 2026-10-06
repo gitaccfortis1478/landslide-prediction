@@ -1,5 +1,6 @@
 from pathlib import Path
 import pandas as pd
+from typing import Literal
 
 
 # ============================================================
@@ -8,10 +9,13 @@ import pandas as pd
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 
+LEVEL: Literal["L2A", "L2B", "L3"] = "L2B"
+
 GRID_AGGREGATION_DIR = (
     PROJECT_ROOT
     / "data"
     / "final"
+    / LEVEL
     / "grid_dataset"
     / "grid_aggregation_parts"
 )
@@ -20,6 +24,7 @@ OUTPUT_FILE = (
     PROJECT_ROOT
     / "data"
     / "final"
+    / LEVEL
     / "grid_dataset"
     / "grid_aggregation.parquet"
 )

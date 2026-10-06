@@ -3,7 +3,7 @@ from __future__ import annotations
 import random
 from bisect import bisect_right
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 import pandas as pd
@@ -15,10 +15,13 @@ import pandas as pd
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 
+LEVEL: Literal["L2A", "L2B", "L3"] = "L2B"
+
 ALL_DETAILS_FILE = (
     PROJECT_ROOT
     / "data"
     / "final"
+    / LEVEL
     / "grid_dataset"
     / "all_details_of_final_grids.csv"
 )
@@ -27,6 +30,7 @@ GRID_UGLC_MAPPING_FILE = (
     PROJECT_ROOT
     / "data"
     / "final"
+    / LEVEL
     / "grid_dataset"
     / "grid_uglc_mapping.csv"
 )
@@ -35,6 +39,7 @@ OUTPUT_DIR = (
     PROJECT_ROOT
     / "data"
     / "final"
+    / LEVEL
     / "model_dataset"
 )
 

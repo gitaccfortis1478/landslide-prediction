@@ -24,6 +24,7 @@ FINAL_GRID_FILE = (
     PROJECT_ROOT
     / "data"
     / "final"
+    / LEVEL
     / "grid_dataset"
     / "grid_aggregation_filtered.parquet"
 )
@@ -32,6 +33,7 @@ GRID_UGLC_MAPPING_FILE = (
     PROJECT_ROOT
     / "data"
     / "final"
+    / LEVEL
     / "grid_dataset"
     / "grid_uglc_mapping.parquet"
 )
@@ -40,6 +42,7 @@ POINT_GRID_MAPPING_DIR = (
     PROJECT_ROOT
     / "data"
     / "final"
+    / LEVEL
     / "grid_dataset"
     / "point_grid_mapping"
 )
@@ -69,6 +72,7 @@ OUTPUT_DIR = (
     PROJECT_ROOT
     / "data"
     / "final"
+    / LEVEL
     / "grid_dataset"
 )
 

@@ -1,13 +1,17 @@
 from pathlib import Path
 import pandas as pd
+from typing import Literal
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
+
+LEVEL: Literal["L2A", "L2B", "L3"] = "L2B"
 
 INPUT_DIR = (
     PROJECT_ROOT
     / "data"
     / "processed_data"
+    / LEVEL
     / "background_new"
     / "individual_products"
 )
@@ -16,6 +20,7 @@ OUTPUT_FILE = (
     PROJECT_ROOT
     / "data"
     / "final"
+    / LEVEL
     / "negative_ids.csv"
 )
 

@@ -2,13 +2,15 @@ from pathlib import Path
 from pyproj import Transformer
 import pandas as pd
 import rasterio
-
+from typing import Literal
 
 # ============================================================
 # Configuration
 # ============================================================
 
 PROJECT_ROOT = Path(__file__).resolve().parent
+
+LEVEL: Literal["L2A", "L2B", "L3"] = "L2B"
 
 ELSUS_DATA_DIR = (
     PROJECT_ROOT
@@ -35,6 +37,7 @@ OUTPUT_DIR = (
     PROJECT_ROOT
     / "data"
     / "processed_data"
+    / LEVEL
     / "ELSUS"
 )
 

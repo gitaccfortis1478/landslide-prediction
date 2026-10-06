@@ -3,6 +3,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from pyproj import Transformer
+from typing import Literal
 
 
 # ============================================================
@@ -11,10 +12,13 @@ from pyproj import Transformer
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 
+LEVEL: Literal["L2A", "L2B", "L3"] = "L2B"
+
 POSITIVE_FILE = (
     PROJECT_ROOT
     / "data"
     / "final"
+    / LEVEL
     / "positive_ids.csv"
 )
 
@@ -22,6 +26,7 @@ NEGATIVE_FILE = (
     PROJECT_ROOT
     / "data"
     / "final"
+    / LEVEL
     / "negative_ids.csv"
 )
 
@@ -29,6 +34,7 @@ OUTPUT_DIR = (
     PROJECT_ROOT
     / "data"
     / "final"
+    / LEVEL
     / "grid_dataset"
 )
 

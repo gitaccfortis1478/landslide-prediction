@@ -18,8 +18,8 @@ INPUT_FILE_PATH = (
     PROJECT_ROOT
     / "data"
     / "processed_data"
-    / "EGMS_UGLC"
     / LEVEL
+    / "EGMS_UGLC"
     / "all_positive_egms.csv"
 )
 
@@ -36,6 +36,7 @@ OUTPUT_FILE_PATH = (
     PROJECT_ROOT
     / "data"
     / "processed_data"
+    / LEVEL
     / "EGMS_UGLC"
     / "all_positive_egms_with_elsus.csv"
 )
