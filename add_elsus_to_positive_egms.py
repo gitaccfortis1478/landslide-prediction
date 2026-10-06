@@ -3,6 +3,7 @@ from pathlib import Path
 import pandas as pd
 import rasterio
 from pyproj import Transformer
+from typing import Literal
 
 
 # ============================================================
@@ -11,11 +12,14 @@ from pyproj import Transformer
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 
+LEVEL: Literal["L2A", "L2B", "L3"] = "L2B"
+
 INPUT_FILE_PATH = (
     PROJECT_ROOT
     / "data"
     / "processed_data"
     / "EGMS_UGLC"
+    / LEVEL
     / "all_positive_egms.csv"
 )
 

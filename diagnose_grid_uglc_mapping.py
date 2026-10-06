@@ -2,12 +2,15 @@ from pathlib import Path
 
 import pandas as pd
 
+from typing import Literal
 
 # ============================================================
 # Configuration
 # ============================================================
 
 PROJECT_ROOT = Path(__file__).resolve().parent
+
+LEVEL: Literal["L2A", "L2B", "L3"] = "L2B"
 
 GRID_AGGREGATION_FILE = (
     PROJECT_ROOT
@@ -32,6 +35,7 @@ POSITIVE_EGMS_FILE = (
     / "processed_data"
     / "EGMS_UGLC"
     / "all_positive_egms.csv"
+    / LEVEL
 )
 
 UGLC_FILE = (
