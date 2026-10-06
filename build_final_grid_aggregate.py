@@ -49,12 +49,12 @@ EGMS_DATA_DIR = (
     / "data"
     / "downloaded_data"
     / "EGMS"
+    / LEVEL
 )
 
 EGMS_UGLC_DATA_DIR = (
     EGMS_DATA_DIR
     / "EGMS_UGLC_Points"
-    / LEVEL
 )
 
 UGLC_FILE = (
