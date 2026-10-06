@@ -334,7 +334,7 @@ def create_grid_aggregation(
 
 def process_input_file(
     input_path: Path,
-    status: str,
+    status: Literal["landslide", "non_landslide"],
 ) -> None:
 
     output_dir = (
