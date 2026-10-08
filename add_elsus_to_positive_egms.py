@@ -1,5 +1,5 @@
 from pathlib import Path
-
+import shutil
 import pandas as pd
 import rasterio
 from pyproj import Transformer
@@ -39,6 +39,14 @@ OUTPUT_FILE_PATH = (
     / LEVEL
     / "EGMS_UGLC"
     / "all_positive_egms_with_elsus.csv"
+)
+
+POSITIVE_IDS_FILE_PATH = (
+    PROJECT_ROOT
+    / "data"
+    / "final"
+    / LEVEL
+    / "positive_ids.csv"
 )
 
 READ_CHUNK_SIZE = 50_000
@@ -190,6 +198,8 @@ def main() -> None:
             print(
                 f"  Total processed: {total_rows:,}"
             )
+            
+    shutil.copy(OUTPUT_FILE_PATH, POSITIVE_IDS_FILE_PATH)
 
     print()
     print("=" * 70)

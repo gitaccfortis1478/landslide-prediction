@@ -34,7 +34,7 @@ GRID_UGLC_MAPPING_FILE = (
     / "final"
     / LEVEL
     / "grid_dataset"
-    / "grid_uglc_mapping.csv"
+    / "grid_uglc_mapping.parquet"
 )
 
 OUTPUT_DIR = (
@@ -226,15 +226,14 @@ def load_events_by_grid() -> dict[
     Events are sorted chronologically.
     """
 
-    mapping = pd.read_csv(
-        GRID_UGLC_MAPPING_FILE,
-        usecols=[
+    mapping = pd.read_parquet(
+        GRID_UGLC_MAPPING_FILE
+    )[[
             "grid_x",
             "grid_y",
             "uglc_id",
             "event_start_date",
-        ],
-    )
+    ]]
 
     mapping["grid_x"] = pd.to_numeric(
         mapping["grid_x"],
