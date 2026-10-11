@@ -3,18 +3,18 @@ from typing import Literal
 
 import numpy as np
 import pandas as pd
+import current_data_details
 
 
 # ============================================================
 # Configuration
 # ============================================================
 
-PROJECT_ROOT = Path(__file__).resolve().parent
 
-LEVEL: Literal["L2A", "L2B", "L3"] = "L2B"
+LEVEL: Literal["L2A", "L2B", "L3"] = current_data_details.LEVEL
 
 GRID_FILE = (
-    PROJECT_ROOT
+    current_data_details.PROJECT_ROOT
     / "data"
     / "final"
     / LEVEL
@@ -23,7 +23,7 @@ GRID_FILE = (
 )
 
 OUTPUT_FILE = (
-    PROJECT_ROOT
+    current_data_details.PROJECT_ROOT
     / "data"
     / "final"
     / LEVEL

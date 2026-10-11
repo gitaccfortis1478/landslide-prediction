@@ -1,6 +1,7 @@
 import sys
 import csv
 from pathlib import Path
+import current_data_details
 
 IN_DELIMITER = "|"
 OUT_DELIMITER = ","
@@ -8,10 +9,8 @@ OUT_DELIMITER = ","
 csv.field_size_limit(sys.maxsize)
 
 def main():
-    PROJECT_ROOT = Path(__file__).resolve().parent.parent
-
-    IN_DATA_DIR = PROJECT_ROOT / "data" / "downloaded_data"
-    OUT_DATA_DIR = PROJECT_ROOT / "data" / "delimiter_fixed_data"
+    IN_DATA_DIR = current_data_details.PROJECT_ROOT / "data" / "downloaded_data"
+    OUT_DATA_DIR = current_data_details.PROJECT_ROOT / "data" / "delimiter_fixed_data"
 
     # Find all CSV files, including those in subfolders
     csv_files = list(IN_DATA_DIR.rglob("*.csv"))

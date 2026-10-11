@@ -1,19 +1,16 @@
 from pathlib import Path
-
 import pandas as pd
-
 from typing import Literal
+import current_data_details
 
 # ============================================================
 # Configuration
 # ============================================================
 
-PROJECT_ROOT = Path(__file__).resolve().parent
-
-LEVEL: Literal["L2A", "L2B", "L3"] = "L2B"
+LEVEL: Literal["L2A", "L2B", "L3"] = current_data_details.LEVEL
 
 GRID_AGGREGATION_FILE = (
-    PROJECT_ROOT
+    current_data_details.PROJECT_ROOT
     / "data"
     / "final"
     / LEVEL
@@ -22,7 +19,7 @@ GRID_AGGREGATION_FILE = (
 )
 
 POINT_MAPPING_DIR = (
-    PROJECT_ROOT
+    current_data_details.PROJECT_ROOT
     / "data"
     / "final"
     / LEVEL
@@ -32,7 +29,7 @@ POINT_MAPPING_DIR = (
 )
 
 POSITIVE_EGMS_FILE = (
-    PROJECT_ROOT
+    current_data_details.PROJECT_ROOT
     / "data"
     / "processed_data"
     / LEVEL
@@ -41,7 +38,7 @@ POSITIVE_EGMS_FILE = (
 )
 
 UGLC_FILE = (
-    PROJECT_ROOT
+    current_data_details.PROJECT_ROOT
     / "data"
     / "delimiter_fixed_data"
     / "UGLC"
@@ -49,7 +46,7 @@ UGLC_FILE = (
 )
 
 OUTPUT_FILE = (
-    PROJECT_ROOT
+    current_data_details.PROJECT_ROOT
     / "data"
     / "final"
     / LEVEL

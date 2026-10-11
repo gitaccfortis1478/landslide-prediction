@@ -10,18 +10,18 @@ import rasterio
 from pyproj import Transformer
 from scipy.spatial import KDTree
 from typing import Literal
+import current_data_details
 
 
 # ============================================================
 # Configuration
 # ============================================================
 
-LEVEL: Literal["L2A", "L2B", "L3"] = "L2B"
 
-PROJECT_ROOT = Path(__file__).resolve().parent
+LEVEL: Literal["L2A", "L2B", "L3"] = current_data_details.LEVEL
 
 UGLC_POINT_FILE_PATH = (
-    PROJECT_ROOT
+    current_data_details.PROJECT_ROOT
     / "data"
     / "delimiter_fixed_data"
     / "UGLC"
@@ -29,7 +29,7 @@ UGLC_POINT_FILE_PATH = (
 )
 
 EGMS_DATA_DIR = (
-    PROJECT_ROOT
+    current_data_details.PROJECT_ROOT
     / "data"
     / "downloaded_data"
     / "EGMS"
@@ -42,7 +42,7 @@ EGMS_UGLC_DATA_DIR = (
 )
 
 ELSUS_SUSCEPTIBILITY_PATH = (
-    PROJECT_ROOT
+    current_data_details.PROJECT_ROOT
     / "data"
     / "downloaded_data"
     / "ELSUS"
@@ -51,7 +51,7 @@ ELSUS_SUSCEPTIBILITY_PATH = (
 )
 
 OUTPUT_DIR = (
-    PROJECT_ROOT
+    current_data_details.PROJECT_ROOT
     / "data"
     / "processed_data"
     / LEVEL

@@ -1,6 +1,7 @@
 from tqdm import tqdm
 import requests
 from pathlib import Path
+import current_data_details
 
 BYTES_IN_AN_MB = 1024 * 1024
 
@@ -10,10 +11,7 @@ urls = {
 }
 
 def main():
-
-    PROJECT_ROOT = Path(__file__).resolve().parent.parent
-
-    UGLC_DIR = PROJECT_ROOT / "data" / "downloaded_data" / "UGLC"
+    UGLC_DIR = current_data_details.PROJECT_ROOT / "data" / "downloaded_data" / "UGLC"
 
     UGLC_DIR.mkdir(parents=True, exist_ok=True)
 

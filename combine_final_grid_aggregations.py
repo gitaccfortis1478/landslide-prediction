@@ -1,18 +1,17 @@
 from pathlib import Path
 from typing import Literal
 import duckdb
+import current_data_details
 
 
 # ============================================================
 # Configuration
 # ============================================================
 
-PROJECT_ROOT = Path(__file__).resolve().parent
-
-LEVEL: Literal["L2A", "L2B", "L3"] = "L2B"
+LEVEL: Literal["L2A", "L2B", "L3"] = current_data_details.LEVEL
 
 POINT_AGGREGATION_FILE = (
-    PROJECT_ROOT
+    current_data_details.PROJECT_ROOT
     / "data"
     / "final"
     / LEVEL
@@ -21,7 +20,7 @@ POINT_AGGREGATION_FILE = (
 )
 
 FILTERED_GRID_FILE = (
-    PROJECT_ROOT
+    current_data_details.PROJECT_ROOT
     / "data"
     / "final"
     / LEVEL
@@ -30,7 +29,7 @@ FILTERED_GRID_FILE = (
 )
 
 OUTPUT_FILE = (
-    PROJECT_ROOT
+    current_data_details.PROJECT_ROOT
     / "data"
     / "final"
     / LEVEL

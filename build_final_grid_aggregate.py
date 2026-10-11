@@ -10,18 +10,18 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.dataset as ds
 from typing import Literal
+import current_data_details
 
 
 # ============================================================
 # Configuration
 # ============================================================
 
-PROJECT_ROOT = Path(__file__).resolve().parent
 
-LEVEL: Literal["L2A", "L2B", "L3"] = "L2B"
+LEVEL: Literal["L2A", "L2B", "L3"] = current_data_details.LEVEL
 
 FINAL_GRID_FILE = (
-    PROJECT_ROOT
+    current_data_details.PROJECT_ROOT
     / "data"
     / "final"
     / LEVEL
@@ -30,7 +30,7 @@ FINAL_GRID_FILE = (
 )
 
 GRID_UGLC_MAPPING_FILE = (
-    PROJECT_ROOT
+    current_data_details.PROJECT_ROOT
     / "data"
     / "final"
     / LEVEL
@@ -39,7 +39,7 @@ GRID_UGLC_MAPPING_FILE = (
 )
 
 POINT_GRID_MAPPING_DIR = (
-    PROJECT_ROOT
+    current_data_details.PROJECT_ROOT
     / "data"
     / "final"
     / LEVEL
@@ -48,7 +48,7 @@ POINT_GRID_MAPPING_DIR = (
 )
 
 EGMS_DATA_DIR = (
-    PROJECT_ROOT
+    current_data_details.PROJECT_ROOT
     / "data"
     / "downloaded_data"
     / "EGMS"
@@ -61,7 +61,7 @@ EGMS_UGLC_DATA_DIR = (
 )
 
 UGLC_FILE = (
-    PROJECT_ROOT
+    current_data_details.PROJECT_ROOT
     / "data"
     / "delimiter_fixed_data"
     / "UGLC"
@@ -69,7 +69,7 @@ UGLC_FILE = (
 )
 
 OUTPUT_DIR = (
-    PROJECT_ROOT
+    current_data_details.PROJECT_ROOT
     / "data"
     / "final"
     / LEVEL
